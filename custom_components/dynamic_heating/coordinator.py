@@ -172,6 +172,7 @@ from .const import (
     HEATING_LIMIT_HYSTERESIS,
     MAX_CALIBRATION_OFFSET,
     SETPOINT_RESEND_SECONDS,
+    VALVE_NO_RESPONSE_RESEND_SECONDS,
     DEFAULT_HEATING_RATE,
     DEFAULT_MAX_PREHEAT_MINUTES,
     DOMAIN,
@@ -458,6 +459,8 @@ class DynamicHeatingCoordinator(
         # Per valve: since when its setpoint differs from what was written.
         self._divergent_since: dict[str, datetime] = {}
         self._divergence: dict[str, str] = {}
+        # 0.21.3: diverging valves that hang well above the written setpoint.
+        self._stuck_hot: dict[str, float] = {}
         # 0.21.0: resends per diverging valve, valves in a state of their own
         # (last fix, fixes in a row) and the ones reported for it.
         self._divergence_retries: dict[str, int] = {}
@@ -1350,10 +1353,15 @@ class DynamicHeatingCoordinator(
         """Send ``target`` unless the thermostat already has it; False on error."""
         target = round(target, 1)
         written = self._written.get(entity_id)
+        resend = (
+            VALVE_NO_RESPONSE_RESEND_SECONDS
+            if entity_id in self._divergence
+            else SETPOINT_RESEND_SECONDS
+        )
         if (
             written is not None
             and written.target == target
-            and (now - written.at).total_seconds() < SETPOINT_RESEND_SECONDS
+            and (now - written.at).total_seconds() < resend
         ):
             return True
         current = self._climate_setpoint(state)
@@ -1597,6 +1605,7 @@ class DynamicHeatingCoordinator(
             )
             self._divergent_since.clear()
             self._divergence = {}
+            self._stuck_hot = {}
             return
 
         active = {
@@ -1655,6 +1664,10 @@ class DynamicHeatingCoordinator(
             result["status"] = f"{result['status']} – Ventile ganz offen"
         self._track_divergence(active, now)
         result["valve_divergence"] = dict(self._divergence)
+        result["valve_stuck_hot"] = {
+            self._friendly_name(entity_id): value
+            for entity_id, value in self._stuck_hot.items()
+        }
         if failed:
             result["control_error"] = True
             result["status"] = (
@@ -3154,6 +3167,7 @@ class DynamicHeatingCoordinator(
             self._skip_closed.clear()
             self._divergent_since.clear()
             self._divergence = {}
+            self._stuck_hot = {}
             for entity_id in sorted(self._maintenance_woken):
                 await self._call(
                     "climate", "set_hvac_mode", {"entity_id": entity_id, "hvac_mode": "off"}

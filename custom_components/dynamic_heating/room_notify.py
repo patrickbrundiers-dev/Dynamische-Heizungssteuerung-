@@ -147,7 +147,21 @@ class NotifyMixin:
         """Active alert conditions: key -> (delay in seconds, message)."""
         conditions: dict[str, tuple[int, str]] = {}
         warnings = result.get("thermostat_warnings") or {}
-        if warnings:
+        stuck = result.get("valve_stuck_hot") or {}
+        if stuck:
+            # 0.21.3: a valve hanging open heats on unchecked; tell at once
+            # (it is only reported after 30 minutes without a reaction).
+            conditions["stuck"] = (
+                0,
+                "; ".join(
+                    f"{name} hängt auf {value:.1f} °C".replace(".", ",")
+                    for name, value in stuck.items()
+                )
+                + " und nimmt seit über 30 Minuten keine Befehle an – der Raum "
+                "kann überheizen. Funkverbindung, Batterie (kurz raus und "
+                "wieder rein) oder Kindersicherung prüfen.",
+            )
+        elif warnings:
             details = "; ".join(
                 f"{self._friendly_name(entity_id)}: {', '.join(items)}"
                 for entity_id, items in warnings.items()
@@ -459,6 +473,7 @@ class NotifyMixin:
                         name,
                         {"title": title, "message": "Wieder in Ordnung: " + {
                             "thermostat": "die Thermostate melden kein Problem mehr.",
+                            "stuck": "das Ventil nimmt wieder Befehle an.",
                             "contact": "die Fensterkontakte arbeiten wieder normal.",
                             "heating": "kein Heizproblem mehr.",
                             "radiator": "alle Heizkörper werden wieder warm.",
@@ -795,7 +810,10 @@ class NotifyMixin:
                         name = state.attributes.get("friendly_name") or state.entity_id
                         found.append(f"meldet Problem ({name})")
             if entity_id in self._divergence:
-                found.append(f"übernimmt den Sollwert nicht ({self._divergence[entity_id]})")
+                found.append(
+                    f"nimmt keine Befehle an ({self._divergence[entity_id]}) – "
+                    "Funkverbindung, Batterie oder Kindersicherung prüfen"
+                )
             if entity_id in self._valve_own_state:
                 found.append(
                     f"lässt sich nicht zurückstellen: {self._valve_own_state[entity_id]}"

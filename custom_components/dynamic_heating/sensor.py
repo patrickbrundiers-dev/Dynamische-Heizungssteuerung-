@@ -555,6 +555,7 @@ class HeatingSensor(CoordinatorEntity[DynamicHeatingCoordinator], SensorEntity):
             "house_calendar",
             "skipped_valves",
             "valve_divergence",
+            "valve_stuck_hot",
             "window_change",
             "last_change_source",
             "last_change_at",
