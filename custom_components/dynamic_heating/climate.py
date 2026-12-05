@@ -40,6 +40,9 @@ from .select import device_info
 # presets (comfort, home, activity, eco, sleep, away, boost), so cards and
 # voice assistants know them; Automatik is "none". The others (cozy,
 # maintenance) get their German names from the entity translations.
+# Home Assistant 2026.11+: temperatures are given as native_* (see RoomClimate).
+_NATIVE_TEMPERATURES = hasattr(ClimateEntity, "native_current_temperature")
+
 _PRESETS = [mode for mode in QUICK_MODES if mode not in (QUICK_AUTO, QUICK_OFF)]
 
 
@@ -59,7 +62,6 @@ class RoomClimate(CoordinatorEntity[DynamicHeatingCoordinator], ClimateEntity):
     _attr_name = None
     _attr_translation_key = "room"
     _attr_icon = "mdi:home-thermometer"
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
     _attr_preset_modes = [PRESET_NONE, *_PRESETS]
     _attr_min_temp = ROOM_MIN_TEMPERATURE
@@ -83,9 +85,36 @@ class RoomClimate(CoordinatorEntity[DynamicHeatingCoordinator], ClimateEntity):
     def _data(self) -> dict[str, Any]:
         return self.coordinator.data or {}
 
-    @property
-    def current_temperature(self) -> float | None:
+    # Home Assistant 2026.11 renamed the temperatures to native_* and warns
+    # (from 2027.11 refuses) entities that still provide the old names. Older
+    # versions, which the test harness still pins, only know the old names.
+    if _NATIVE_TEMPERATURES:
+        _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+
+        @property
+        def native_current_temperature(self) -> float | None:
+            return self._room_temperature()
+
+        @property
+        def native_target_temperature(self) -> float | None:
+            return self._target_temperature()
+
+    else:
+        _attr_temperature_unit = UnitOfTemperature.CELSIUS
+
+        @property
+        def current_temperature(self) -> float | None:
+            return self._room_temperature()
+
+        @property
+        def target_temperature(self) -> float | None:
+            return self._target_temperature()
+
+    def _room_temperature(self) -> float | None:
         return self._data.get("room_temperature")
+
+    def _target_temperature(self) -> float | None:
+        return self._data.get("target_temperature")
 
     @property
     def current_humidity(self) -> float | None:
@@ -97,9 +126,6 @@ class RoomClimate(CoordinatorEntity[DynamicHeatingCoordinator], ClimateEntity):
         except (TypeError, ValueError):
             return None
 
-    @property
-    def target_temperature(self) -> float | None:
-        return self._data.get("target_temperature")
 
     @property
     def hvac_mode(self) -> HVACMode:
