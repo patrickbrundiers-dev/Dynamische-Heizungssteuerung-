@@ -841,6 +841,13 @@ VALVE_STATE_FIX_REPORT: Final = 2
 # A valve that does not follow the written setpoint gets it once more before
 # it is reported.
 VALVE_DIVERGENCE_RETRIES: Final = 1
+# 0.21.3: a valve that does not take commands (radio lost, 05.12. Schlafzimmer
+# Aqara "MAC_NO_ACK") gets the same setpoint only every half hour instead of
+# every 5 minutes, so the Zigbee queue does not fill up ("Request superseded").
+VALVE_NO_RESPONSE_RESEND_SECONDS: Final = 1800
+# ... and is pushed at once when it hangs this far above the written setpoint
+# (stuck open, the room may overheat).
+VALVE_STUCK_HOT_MARGIN: Final = 2.0
 # 6. Window contacts: more changes than this in 24 hours = loose magnet or
 # defective, the contact is ignored; unavailable this long = reported and
 # counted as closed so the room keeps its control.

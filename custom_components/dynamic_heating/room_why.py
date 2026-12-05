@@ -192,7 +192,7 @@ def why_checks(data: dict[str, Any], enabled: bool) -> dict[str, Any]:
     setpoints = data.get("thermostat_setpoints") or {}
     problems: list[str] = []
     for text in (data.get("valve_divergence") or {}).values():
-        problems.append(f"übernimmt den Sollwert nicht ({text})")
+        problems.append(f"nimmt keine Befehle an ({text})")
     for text in (data.get("valve_own_state") or {}).values():
         problems.append(text)
     if data.get("unavailable_thermostats"):

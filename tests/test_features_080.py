@@ -243,7 +243,7 @@ async def test_valve_that_does_not_take_the_setpoint_is_reported(
             with patch(_UTCNOW, return_value=start + timedelta(minutes=minutes)):
                 await coordinator.async_refresh()
     warnings = coordinator.data["thermostat_warnings"]["climate.living_room"]
-    assert any("übernimmt den Sollwert nicht" in item for item in warnings)
+    assert any("nimmt keine Befehle an" in item for item in warnings)
     assert coordinator.data["valve_divergence"] == {
         "climate.living_room": "18,0 statt 21,0 °C"
     }

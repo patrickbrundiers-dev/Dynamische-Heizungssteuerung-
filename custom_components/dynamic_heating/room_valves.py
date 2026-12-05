@@ -27,6 +27,7 @@ from .const import (
     VALVE_DIVERGENCE_MIN,
     VALVE_DIVERGENCE_RETRIES,
     VALVE_DIVERGENCE_SECONDS,
+    VALVE_STUCK_HOT_MARGIN,
     VALVE_FIXED_PRESETS,
     VALVE_MANUAL_PRESETS,
     VALVE_OFFSET_PRESETS,
@@ -825,6 +826,7 @@ class ValveMixin:
     def _track_divergence(self, active: dict[str, State], now: datetime) -> None:
         """Note valves that report another setpoint than the one written."""
         divergence: dict[str, str] = {}
+        stuck_hot: dict[str, float] = {}
         for entity_id, state in active.items():
             written = self._written.get(entity_id)
             current = self._climate_setpoint(state)
@@ -853,6 +855,8 @@ class ValveMixin:
                 divergence[entity_id] = (
                     f"{current:.1f} statt {written.target:.1f} °C".replace(".", ",")
                 )
+                if current >= written.target + VALVE_STUCK_HOT_MARGIN:
+                    stuck_hot[entity_id] = current
         for entity_id in list(self._divergent_since):
             if entity_id not in active:
                 self._divergent_since.pop(entity_id)
@@ -860,6 +864,7 @@ class ValveMixin:
             if entity_id not in self._divergent_since:
                 self._divergence_retries.pop(entity_id)
         self._divergence = divergence
+        self._stuck_hot = stuck_hot
 
     async def _fix_valve_states(self, active: dict[str, State], now: datetime) -> None:
         """Set valves back that are in a state of their own (0.21.0).
