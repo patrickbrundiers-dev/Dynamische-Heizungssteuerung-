@@ -266,6 +266,7 @@ from .room_plan import PlanMixin
 from .room_notify import NotifyMixin
 from .room_insights import InsightsMixin
 from .room_cold import ColdRoomMixin
+from .room_comfort import ComfortMixin
 from .room_diagnosis import ComfortHistory
 
 
@@ -280,6 +281,7 @@ class DynamicHeatingCoordinator(
     NotifyMixin,
     InsightsMixin,
     ColdRoomMixin,
+    ComfortMixin,
     DataUpdateCoordinator[dict[str, Any]],
 ):
     """Coordinate learning, schedule prediction and optional thermostat control."""
@@ -574,6 +576,8 @@ class DynamicHeatingCoordinator(
         self.showers = Habits()
         self.batteries = BatteryWatch()
         self.comfort_history = ComfortHistory()
+        self.warm_presses: list[str] = []
+        self.warm_suggested: str | None = None
         self._battery_seed_at: datetime | None = None
         self._showers_seeded = False
         # Usual homecoming per weekday (persisted), seeded once from the
@@ -928,6 +932,13 @@ class DynamicHeatingCoordinator(
         self.showers = Habits.from_dict(stored.get("showers"))
         self.batteries = BatteryWatch.from_dict(stored.get("batteries"))
         self.comfort_history = ComfortHistory.from_dict(stored.get("comfort_history"))
+        raw_presses = stored.get("warm_presses")
+        self.warm_presses = (
+            [item for item in raw_presses if isinstance(item, str)]
+            if isinstance(raw_presses, list)
+            else []
+        )
+        self.warm_suggested = self._stored_string(stored.get("warm_suggested"))
         self._showers_seeded = bool(stored.get("showers_seeded"))
         self.homecoming = Homecoming.from_dict(stored.get("homecoming"))
         self._homecoming_seeded = bool(stored.get("homecoming_seeded"))
@@ -2212,6 +2223,10 @@ class DynamicHeatingCoordinator(
         self.quick_temperature = round(float(base) + step * steps, 1)
         self.quick_until = dt_util.utcnow() + timedelta(seconds=seconds)
         self._warm_up_until = self.quick_until
+        suggestion = self._note_warm_press()
+        await self._save_learning()
+        if suggestion is not None:
+            await self._push_room(suggestion)
         await self.async_refresh()
 
 
@@ -2254,6 +2269,7 @@ class DynamicHeatingCoordinator(
         self.learning_paused(result)
         await self._observe_unusual(result)
         cold_save = self._observe_cold_room(result)
+        self._alarm_result(result)
         result["bundle"] = self._bundle
         batteries_changed = self._observe_batteries(result)
         habit = self._update_habits(result)
@@ -2490,6 +2506,10 @@ class DynamicHeatingCoordinator(
 
         schedule_active, next_event, slot_comfort = self._schedule_view(
             schedule_state
+        )
+        # 0.23.0: the phone's alarm moves the morning comfort start.
+        schedule_active, next_event = self._alarm_view(
+            schedule_state, schedule_active, next_event
         )
         # A running block may pause the window contacts or presence, e.g.
         # "fenster: aus" for airing at full heat, "anwesenheit: aus" for guests.
@@ -2951,6 +2971,8 @@ class DynamicHeatingCoordinator(
                     decision.status, extra_reason, extra_floor
                 ),
             )
+        if self._alarm_reason is not None and decision.mode in ("eco", "preheat"):
+            decision = replace(decision, status=self._alarm_status(decision.status))
         if frost_night is not None and decision.mode == "eco":
             value = f"{frost_night:.0f}".replace("-", "−")
             decision = replace(

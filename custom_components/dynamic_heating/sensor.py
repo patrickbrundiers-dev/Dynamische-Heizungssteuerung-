@@ -413,6 +413,7 @@ async def async_setup_entry(
             HouseBalancePointSensor(entry.runtime_data, entry, "balance_point"),
             HouseWeekAheadSensor(entry.runtime_data, entry, "week_ahead"),
             HouseHeatingPhasesSensor(entry.runtime_data, entry, "heating_phases"),
+            HouseGasCalibrationSensor(entry.runtime_data, entry, "gas_calibration"),
         ])
         return
     coordinator: DynamicHeatingCoordinator = entry.runtime_data
@@ -1123,6 +1124,24 @@ class HouseHeatLoadSensor(HouseEntity, SensorEntity):
             "text": load["text"],
             "estimated": True,
         }
+
+
+class HouseGasCalibrationSensor(HouseEntity, SensorEntity):
+    """Gas meter against the rooms' estimated heat (0.23.0)."""
+
+    _attr_name = "Wärmezähler-Abgleich"
+    _attr_icon = "mdi:meter-gas-outline"
+    _attr_should_poll = True
+    _attr_suggested_display_precision = 2
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> float | None:
+        return self.house.gas_calibration()["factor"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self.house.gas_calibration()
 
 
 class HouseOverviewSensor(HouseEntity, SensorEntity):

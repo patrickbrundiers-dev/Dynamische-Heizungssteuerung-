@@ -413,3 +413,94 @@ class CycleWatch:
                 ):
                     result.days[key] = [float(item) for item in value]
         return result
+
+
+@dataclass(slots=True)
+class GasCalibration:
+    """Gas meter against the rooms' estimated heat (0.23.0).
+
+    ``days`` holds the first reading of each local day: [gas kWh, estimated
+    kWh of all rooms]. The factor compares both over the last ``window``
+    days; the gas also covers hot water, so a factor a little above 1 is
+    normal.
+    """
+
+    days: dict[str, list[float]] = field(default_factory=dict)
+
+    def observe(self, today: date, gas_kwh: float, estimated_kwh: float) -> bool:
+        """Note today's first reading; True when a new day was added."""
+        key = today.isoformat()
+        if key in self.days:
+            return False
+        self.days[key] = [float(gas_kwh), float(estimated_kwh)]
+        keys = sorted(self.days)
+        for old in keys[:-31]:
+            del self.days[old]
+        return True
+
+    def verdict(
+        self,
+        today: date,
+        gas_kwh: float | None,
+        estimated_kwh: float | None,
+        *,
+        window: int,
+        min_estimated: float,
+    ) -> dict:
+        """Factor gas / estimate over up to ``window`` days, with a text."""
+        result: dict = {"factor": None, "gas_kwh": None, "estimated_kwh": None, "days": 0}
+        if gas_kwh is None or estimated_kwh is None:
+            result["text"] = "Gaszähler oder Wärmemenge fehlt."
+            return result
+        start = None
+        for key in sorted(self.days):
+            days = (today - date.fromisoformat(key)).days
+            if 0 < days <= window:
+                start = key
+                result["days"] = days
+                break
+        if start is None:
+            result["text"] = "Noch kein Tag zum Vergleich – ab morgen."
+            return result
+        gas = gas_kwh - self.days[start][0]
+        estimated = estimated_kwh - self.days[start][1]
+        result["gas_kwh"] = round(gas, 1)
+        result["estimated_kwh"] = round(estimated, 1)
+        if gas < 0 or estimated < 0:
+            result["text"] = "Zählerstand ist gesunken (Zählertausch?) – Vergleich beginnt neu."
+            self.days = {}
+            return result
+        if estimated < min_estimated:
+            result["text"] = (
+                f"Noch zu wenig geschätzte Wärme ({estimated:.0f} kWh) für einen Vergleich."
+            )
+            return result
+        factor = gas / estimated
+        result["factor"] = round(factor, 2)
+        result["text"] = (
+            f"In {result['days']} Tagen {gas:.0f} kWh Gas (mit Warmwasser), geschätzt "
+            f"{estimated:.0f} kWh Heizwärme: Faktor {factor:.2f}.".replace(".", ",")
+        )
+        return result
+
+    def as_dict(self) -> dict:
+        return {"days": self.days}
+
+    @classmethod
+    def from_dict(cls, data: object) -> GasCalibration:
+        result = cls()
+        days = data.get("days") if isinstance(data, dict) else None
+        if isinstance(days, dict):
+            for key, item in days.items():
+                if (
+                    isinstance(key, str)
+                    and isinstance(item, list)
+                    and len(item) == 2
+                    and all(isinstance(value, int | float) for value in item)
+                ):
+                    try:
+                        date.fromisoformat(key)
+                    except ValueError:
+                        continue
+                    result.days[key] = [float(item[0]), float(item[1])]
+        return result

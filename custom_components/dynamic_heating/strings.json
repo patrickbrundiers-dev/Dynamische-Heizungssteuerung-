@@ -102,12 +102,16 @@
         "data": {
           "notify_service": "Benachrichtigungsdienst (optional)",
           "house_calendar": "Haus-Kalender (optional)",
-          "bed_sensors": "Bett- oder Schlafsensoren (optional)"
+          "bed_sensors": "Bett- oder Schlafsensoren (optional)",
+          "gas_entity": "Gaszähler (optional)",
+          "gas_kwh_per_m3": "kWh je m³ Gas"
         },
         "data_description": {
           "notify_service": "Für den Wochenbericht, z. B. notify.mobile_app_patrick.",
           "house_calendar": "Kalender oder Zeitplan fürs ganze Haus. Ein laufender Termin wählt in jedem Raum den Zeitplan, den sein Titel oder „zeitplan: Ferien“ nennt. Mit „komfort: an“ oder „temperature: 21“ in der Beschreibung ist er in allen Räumen Komfortzeit.",
-          "bed_sensors": "Melder am Bett oder im Schlafzimmer. Sind sie am Abend 20 Minuten an, gilt das als Schlafenszeit; daraus und aus „Gute Nacht“ lernt das Haus die übliche Schlafenszeit je Wochentag."
+          "bed_sensors": "Melder am Bett oder im Schlafzimmer. Sind sie am Abend 20 Minuten an, gilt das als Schlafenszeit; daraus und aus „Gute Nacht“ lernt das Haus die übliche Schlafenszeit je Wochentag.",
+          "gas_entity": "Zählerstand in m³ oder kWh. Damit wird die geschätzte Wärmemenge der Räume über 14 Tage abgeglichen (Sensor Wärmezähler-Abgleich). Der Gaszähler enthält auch Warmwasser.",
+          "gas_kwh_per_m3": "Brennwert × Zustandszahl von der Gasrechnung, meist 9,5 bis 11."
         }
       }
     },
@@ -364,12 +368,16 @@
         "data": {
           "notify_service": "Benachrichtigungsdienst (optional)",
           "house_calendar": "Haus-Kalender (optional)",
-          "bed_sensors": "Bett- oder Schlafsensoren (optional)"
+          "bed_sensors": "Bett- oder Schlafsensoren (optional)",
+          "gas_entity": "Gaszähler (optional)",
+          "gas_kwh_per_m3": "kWh je m³ Gas"
         },
         "data_description": {
           "notify_service": "Für den Wochenbericht, z. B. notify.mobile_app_patrick.",
           "house_calendar": "Kalender oder Zeitplan fürs ganze Haus. Ein laufender Termin wählt in jedem Raum den Zeitplan, den sein Titel oder „zeitplan: Ferien“ nennt. Mit „komfort: an“ oder „temperature: 21“ in der Beschreibung ist er in allen Räumen Komfortzeit.",
-          "bed_sensors": "Melder am Bett oder im Schlafzimmer. Sind sie am Abend 20 Minuten an, gilt das als Schlafenszeit; daraus und aus „Gute Nacht“ lernt das Haus die übliche Schlafenszeit je Wochentag."
+          "bed_sensors": "Melder am Bett oder im Schlafzimmer. Sind sie am Abend 20 Minuten an, gilt das als Schlafenszeit; daraus und aus „Gute Nacht“ lernt das Haus die übliche Schlafenszeit je Wochentag.",
+          "gas_entity": "Zählerstand in m³ oder kWh. Damit wird die geschätzte Wärmemenge der Räume über 14 Tage abgeglichen (Sensor Wärmezähler-Abgleich). Der Gaszähler enthält auch Warmwasser.",
+          "gas_kwh_per_m3": "Brennwert × Zustandszahl von der Gasrechnung, meist 9,5 bis 11."
         }
       },
       "house_menu": {
@@ -417,7 +425,8 @@
           "hold_when_short": "Nicht absenken, wenn der Raum nicht aufholt",
           "mold_floor": "Schimmelschutz: mindestens (0 = aus)",
           "mold_entity": "Schimmel-Sensor (optional)",
-          "co2_entity": "CO₂-Sensor (optional)"
+          "co2_entity": "CO₂-Sensor (optional)",
+          "alarm_entity": "Wecker (optional)"
         },
         "data_description": {
           "recovery_limit": "Außerhalb der Komfortzeit muss der Raum innerhalb der maximalen Vorheizzeit wieder warm werden.",
@@ -439,7 +448,8 @@
           "hold_when_short": "Blieb der Raum an mindestens 3 der letzten 5 Tage in der Komfortzeit trotz offenem Ventil deutlich unter dem Ziel, wird nachts nicht mehr abgesenkt. Wird er wieder warm, gilt die Absenkung wieder.",
           "mold_floor": "Außerhalb der Komfortzeit nicht kälter als dieser Wert, solange die Luftfeuchte 65 % übersteigt (bis sie unter 60 % fällt) oder der Schimmel-Sensor warnt.",
           "mold_entity": "Sensor einer anderen Integration: warnt bei an, bei Werten ab 70 oder bei Zuständen wie hoch, erhöht oder kritisch.",
-          "co2_entity": "Ergänzt den Lüften-Hinweis: ab 1.000 ppm Lüften empfohlen, ab 1.400 ppm eine Meldung am Tag (7 bis 22 Uhr)."
+          "co2_entity": "Ergänzt den Lüften-Hinweis: ab 1.000 ppm Lüften empfohlen, ab 1.400 ppm eine Meldung am Tag (7 bis 22 Uhr).",
+          "alarm_entity": "Sensor mit der nächsten Weckzeit des Handys (z. B. sensor.handy_next_alarm). Ein Wecker bis 3 Stunden vor dem nächsten Komfortbeginn macht den Raum bis dahin warm; einer bis 3 Stunden nach Beginn eines Komfortblocks hält die Absenkung bis zum Wecker. Nur Wecker zwischen 3 und 12 Uhr zählen."
         }
       }
     },

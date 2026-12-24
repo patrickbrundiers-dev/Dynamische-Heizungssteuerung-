@@ -913,3 +913,20 @@ CO2_AIR_PPM: Final = 1000.0
 CO2_URGENT_PPM: Final = 1400.0
 CO2_PUSH_FROM_HOUR: Final = 7
 CO2_PUSH_TO_HOUR: Final = 22
+
+# 0.23.0 Komfort mit weniger Handarbeit.
+# 1. The phone's next alarm (sensor with a time) moves the morning comfort.
+CONF_ALARM_ENTITY: Final = "alarm_entity"
+ALARM_FROM_HOUR: Final = 3
+ALARM_TO_HOUR: Final = 12
+ALARM_MAX_SHIFT_SECONDS: Final = 3 * 3600
+# 2. Gas meter (house): calibrates the estimated heat; m³ are converted.
+CONF_GAS_ENTITY: Final = "gas_entity"
+CONF_GAS_KWH_PER_M3: Final = "gas_kwh_per_m3"
+DEFAULT_GAS_KWH_PER_M3: Final = 10.0
+GAS_WINDOW_DAYS: Final = 14
+GAS_MIN_ESTIMATED_KWH: Final = 20.0
+# 3. "Mir ist kalt": presses kept a week, a suggestion after this many.
+WARM_PRESS_DAYS: Final = 7
+WARM_PRESS_SUGGEST: Final = 3
+WARM_PRESS_SUGGEST_EVERY_DAYS: Final = 14

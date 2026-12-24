@@ -633,7 +633,8 @@ async def test_house_settings_are_created_once(hass, enable_custom_integrations)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"entry_type": "house"}
     assert result["options"] == {
-        "notify_service": "notify.phone", "house_calendar": None, "bed_sensors": []
+        "notify_service": "notify.phone", "house_calendar": None, "bed_sensors": [],
+        "gas_entity": None, "gas_kwh_per_m3": 10.0,
     }
     await hass.async_block_till_done()
 
