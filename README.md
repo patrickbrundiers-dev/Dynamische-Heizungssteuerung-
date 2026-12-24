@@ -370,6 +370,14 @@ Ein frisch gelerntes Raummodell steuert nur das Vorheizen. Absenkungsgrenzen, �
 - **Raummodell lernt nur aus Stunden mit Wärme**: Stunden, in denen geheizt werden sollte, die Heizkörper aber kalt blieben, zählen nicht mehr. Bisher lernte das Modell daraus eine viel zu kleine Heizleistung und plante beim Vorheizen immer die volle Zeit. Ein mit 0.9.2 oder älter gelerntes Modell wird einmal verworfen und neu aus dem Recorder angelernt (dann mit den Gehäusetemperaturen).
 - **Wochenbericht**: nennt zusätzlich die geschätzte Ersparnis gegenüber Dauer-Komfort (aus der Temperaturdifferenz zu draußen, nach der sich der Wärmeverlust richtet), die Stunden mit kalten Heizkörpern trotz Heizbedarf und wie gut das Raummodell liegt.
 
+## Version 0.22.0: Kinderzimmer und Feuchte
+
+- **Sensor *Kalter Raum***: ein Urteil, warum ein Raum kalt bleibt, statt vieler Einzelwerte: „Ventil nimmt keine Befehle an“, „Heizkörper bleibt kalt“ (Heizkörpertest, Ventilgehäuse oder Wärmeverlust-Wächter), „Zentralheizung liefert nicht“, „ein Heizkörper deutlich schwächer“, „ungewöhnlicher Wärmeverlust“ oder „Heizkörper warm, reicht aber nicht – Heizkurve anheben“. Grundlage ist eine Tagesbilanz der Komfortzeit (Attribut `history`): wie lange der Raum trotz Wärmebedarf ab 90 % mehr als 0,5 °C unter dem Ziel blieb. Bleibt ein Raum an mehreren Tagen kalt, kommt höchstens einmal pro Woche eine Meldung (7 bis 22 Uhr). Das Urteil steht auch unter *Warum?*.
+- **Nicht absenken, wenn der Raum nicht aufholt** (Option unter *Intelligente Regelung*, aus): War der Raum an mindestens 3 der letzten 5 Tage in der Komfortzeit zu kalt, bleibt er nachts auf Komfort. Er endet, wenn höchstens noch einer der letzten 5 Tage zu kalt war.
+- **Schimmelschutz** (Option, 0 = aus): Außerhalb der Komfortzeit nicht kälter als der eingestellte Wert, solange die Raumfeuchte über 65 % liegt (bis unter 60 %) oder ein Schimmel-Sensor einer anderen Integration warnt (an, ab 70, „hoch“, „erhöht“, „kritisch“ …).
+- **CO₂ im Lüften-Hinweis** (Option *CO₂-Sensor*): ab 1.000 ppm „Lüften empfohlen“, ab 1.400 ppm „Bitte lüften“ und eine Meldung am Tag (7 bis 22 Uhr).
+- **Tests**: Pakete, die neuer sind als Home Assistant sie festlegt, werden in der CI auf die festgelegte Version zurückgesetzt (habluetooth 10 hatte die Tests seit 21.12. gebrochen).
+
 ## Version 0.21.1
 
 - Die neuen Raumwerte aus 0.21.0 (Heizgrenze aufgehoben, Kälteeinbruch, Frostnacht, Fassade und Sonne, Fensterkontakt-Probleme, Ventile im Eigenzustand) stehen jetzt auch als Attribute am Status-Sensor, damit Dashboards sie ohne Dienstaufruf lesen können.

@@ -437,6 +437,7 @@ async def async_setup_entry(
     entities.append(RadiatorTestSensor(coordinator, entry, RADIATOR_TEST))
     if coordinator.config.get(CONF_HUMIDITY_ENTITY):
         entities.append(AiringSensor(coordinator, entry, AIRING))
+    entities.append(ColdRoomSensor(coordinator, entry, COLD_ROOM))
     async_add_entities(entities)
 
 
@@ -619,6 +620,10 @@ class HeatingSensor(CoordinatorEntity[DynamicHeatingCoordinator], SensorEntity):
             "sun_on_facade",
             "contact_problems",
             "valve_own_state",
+            "cold_room",
+            "cold_room_holding",
+            "mold_protection",
+            "co2",
         )
         return {
             key: self.coordinator.data[key]
@@ -734,6 +739,42 @@ class AiringSensor(HeatingSensor):
             return None
         details = self.coordinator.data.get("airing_details") or {}
         return {key: value for key, value in details.items() if key != "text"}
+
+
+COLD_ROOM = HeatingSensorDescription(
+    key="cold_room",
+    name="Kalter Raum",
+    icon="mdi:thermometer-alert",
+)
+
+
+class ColdRoomSensor(HeatingSensor):
+    """Why the room stays cold (0.22.0), as a code with a German text."""
+
+    _unrecorded_attributes = frozenset({"history"})
+
+    @property
+    def native_value(self) -> str | None:
+        if not self.coordinator.data:
+            return None
+        return self.coordinator.data.get("cold_room_text")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if not self.coordinator.data:
+            return None
+        data = self.coordinator.data
+        days = data.get("cold_room_days") or {}
+        return {
+            "code": data.get("cold_room"),
+            "judged_days": days.get("judged"),
+            "short_days": days.get("short"),
+            "holding": data.get("cold_room_holding"),
+            "mold_protection": data.get("mold_protection"),
+            "co2": data.get("co2"),
+            "co2_advice": data.get("co2_advice"),
+            "history": data.get("cold_room_history") or {},
+        }
 
 
 DATA_QUALITY = HeatingSensorDescription(

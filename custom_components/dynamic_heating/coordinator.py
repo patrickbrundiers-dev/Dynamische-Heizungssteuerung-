@@ -265,6 +265,8 @@ from .room_learning import LearningMixin
 from .room_plan import PlanMixin
 from .room_notify import NotifyMixin
 from .room_insights import InsightsMixin
+from .room_cold import ColdRoomMixin
+from .room_diagnosis import ComfortHistory
 
 
 class DynamicHeatingCoordinator(
@@ -277,6 +279,7 @@ class DynamicHeatingCoordinator(
     PlanMixin,
     NotifyMixin,
     InsightsMixin,
+    ColdRoomMixin,
     DataUpdateCoordinator[dict[str, Any]],
 ):
     """Coordinate learning, schedule prediction and optional thermostat control."""
@@ -570,6 +573,7 @@ class DynamicHeatingCoordinator(
         # Showers seen in the room's humidity (bathrooms, runde 10).
         self.showers = Habits()
         self.batteries = BatteryWatch()
+        self.comfort_history = ComfortHistory()
         self._battery_seed_at: datetime | None = None
         self._showers_seeded = False
         # Usual homecoming per weekday (persisted), seeded once from the
@@ -923,6 +927,7 @@ class DynamicHeatingCoordinator(
         self.habits = Habits.from_dict(stored.get("habits"))
         self.showers = Habits.from_dict(stored.get("showers"))
         self.batteries = BatteryWatch.from_dict(stored.get("batteries"))
+        self.comfort_history = ComfortHistory.from_dict(stored.get("comfort_history"))
         self._showers_seeded = bool(stored.get("showers_seeded"))
         self.homecoming = Homecoming.from_dict(stored.get("homecoming"))
         self._homecoming_seeded = bool(stored.get("homecoming_seeded"))
@@ -2248,6 +2253,7 @@ class DynamicHeatingCoordinator(
         self._update_data_quality(result)
         self.learning_paused(result)
         await self._observe_unusual(result)
+        cold_save = self._observe_cold_room(result)
         result["bundle"] = self._bundle
         batteries_changed = self._observe_batteries(result)
         habit = self._update_habits(result)
@@ -2264,6 +2270,7 @@ class DynamicHeatingCoordinator(
             or routine_learned
             or shower_seen
             or batteries_changed
+            or cold_save
         ):
             await self._save_learning()
         self._fire_triggers(result)
@@ -2834,6 +2841,21 @@ class DynamicHeatingCoordinator(
             ):
                 setback_floor = previous
         self._setback_floor = setback_floor
+        # 0.22.0: no setback while the room cannot catch up, mould floor.
+        extra_floor, extra_reason = (None, None)
+        if (
+            heating_season
+            and self._absence != "house_empty"
+            and not limit_reached
+            and not schedule_active
+        ):
+            extra_floor, extra_reason = self._extra_floor(comfort_temperature)
+            if extra_floor is not None and (
+                setback_floor is None or extra_floor > setback_floor
+            ):
+                setback_floor = extra_floor
+            else:
+                extra_floor = extra_reason = None
         if setback_floor is not None:
             floor_targets.append(setback_floor)
         self._bias_context = (
@@ -2916,6 +2938,18 @@ class DynamicHeatingCoordinator(
             decision = replace(
                 decision,
                 status=f"Heizgrenze erreicht (Ø {span} {value} °C) – abgesenkt",
+            )
+        if (
+            extra_reason is not None
+            and decision.mode == "eco"
+            and decision.target_temperature is not None
+            and abs(decision.target_temperature - extra_floor) < 1e-6
+        ):
+            decision = replace(
+                decision,
+                status=self._extra_floor_status(
+                    decision.status, extra_reason, extra_floor
+                ),
             )
         if frost_night is not None and decision.mode == "eco":
             value = f"{frost_night:.0f}".replace("-", "−")

@@ -413,7 +413,11 @@
           "unusual_notify": "Report unusual heat loss",
           "cold_snap": "Cold snap lifts the heating limit",
           "frost_night_setback": "Only half the setback in frost nights",
-          "facade": "Direction the windows face (optional)"
+          "facade": "Direction the windows face (optional)",
+          "hold_when_short": "No setback while the room cannot catch up",
+          "mold_floor": "Mould protection: at least (0 = off)",
+          "mold_entity": "Mould sensor (optional)",
+          "co2_entity": "CO₂ sensor (optional)"
         },
         "data_description": {
           "recovery_limit": "Outside comfort time the room must get warm again within the maximum preheat time.",
@@ -431,7 +435,11 @@
           "unusual_notify": "When the room loses far more heat over two hours than the room model expects (tilted window, open door) or barely warms with the valves open (cold radiator), a push is sent at most once a day, never between 22:00 and 7:00.",
           "cold_snap": "When the measured outdoor mean of the last 6 hours is at least 5 °C below the heating limit while the forecast is still warm, the room heats anyway.",
           "frost_night_setback": "With -5 °C or colder forecast for the next 12 hours, outside comfort time the middle between eco and comfort applies.",
-          "facade": "The sun only counts (sun pause, sun expected, shorter preheating) while it shines on this wall. Empty = as before."
+          "facade": "The sun only counts (sun pause, sun expected, shorter preheating) while it shines on this wall. Empty = as before.",
+          "hold_when_short": "If the room stayed clearly below target during comfort time on at least 3 of the last 5 days despite an open valve, it is no longer set back at night. Once it gets warm again, the setback returns.",
+          "mold_floor": "Outside comfort time not colder than this while humidity is above 65 % (until it drops below 60 %) or the mould sensor warns.",
+          "mold_entity": "Sensor of another integration: warns when on, at values from 70 or with states like high, elevated or critical.",
+          "co2_entity": "Adds to the airing advice: airing recommended from 1,000 ppm, one notification a day from 1,400 ppm (7 am to 10 pm)."
         }
       }
     },

@@ -6,6 +6,10 @@ the newest one at all, which during a beta week pins the beta.
 
 ``requirements conversation`` prints the Python packages the installed Home
 Assistant needs for that component; the test harness does not bring them.
+
+``pins`` prints the installed packages whose version differs from what the
+installed Home Assistant pins in its package constraints (since 21.12.2026
+pip pulled habluetooth 10, which Home Assistant 2026.10 cannot run with).
 """
 
 from __future__ import annotations
@@ -47,6 +51,32 @@ def requirements(component: str) -> str:
     return " ".join(json.loads(manifest.read_text())["requirements"])
 
 
+def pins() -> str:
+    from importlib import metadata
+
+    import homeassistant
+
+    constraints = Path(homeassistant.__file__).parent / "package_constraints.txt"
+    wrong = []
+    for line in constraints.read_text().splitlines():
+        match = re.match(r"^([A-Za-z0-9_.\-]+)==([^\s;]+)$", line.strip())
+        if not match:
+            continue
+        name, version = match.groups()
+        try:
+            installed = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            continue
+        if installed != version:
+            wrong.append(f"{name}=={version}")
+    return " ".join(wrong)
+
+
 if __name__ == "__main__":
-    command, argument = sys.argv[1:3]
-    print(harness(argument) if command == "harness" else requirements(argument))
+    command = sys.argv[1]
+    if command == "pins":
+        print(pins())
+    elif command == "harness":
+        print(harness(sys.argv[2]))
+    else:
+        print(requirements(sys.argv[2]))
