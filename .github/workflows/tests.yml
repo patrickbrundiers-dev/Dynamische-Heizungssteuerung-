@@ -16,6 +16,30 @@ permissions:
   contents: read
 
 jobs:
+  newest-home-assistant:
+    # The test harness stops at Home Assistant 2026.10; Patrick runs newer.
+    # Every module must import under the newest release, without warnings.
+    name: Import check with the newest Home Assistant
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install the newest Home Assistant
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install homeassistant
+          python -c 'from homeassistant.const import __version__; print(__version__)' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Import every module
+        run: python scripts/ha_import_check.py
+
   home-assistant-tests:
     name: Home Assistant sandbox tests (${{ matrix.channel }})
     runs-on: ubuntu-latest

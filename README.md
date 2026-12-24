@@ -370,6 +370,12 @@ Ein frisch gelerntes Raummodell steuert nur das Vorheizen. Absenkungsgrenzen, �
 - **Raummodell lernt nur aus Stunden mit Wärme**: Stunden, in denen geheizt werden sollte, die Heizkörper aber kalt blieben, zählen nicht mehr. Bisher lernte das Modell daraus eine viel zu kleine Heizleistung und plante beim Vorheizen immer die volle Zeit. Ein mit 0.9.2 oder älter gelerntes Modell wird einmal verworfen und neu aus dem Recorder angelernt (dann mit den Gehäusetemperaturen).
 - **Wochenbericht**: nennt zusätzlich die geschätzte Ersparnis gegenüber Dauer-Komfort (aus der Temperaturdifferenz zu draußen, nach der sich der Wärmeverlust richtet), die Stunden mit kalten Heizkörpern trotz Heizbedarf und wie gut das Raummodell liegt.
 
+## Version 0.24.0: Zukunftssicher
+
+- **Prüfung gegen das neueste Home Assistant**: Die Test-Bibliothek (pytest-homeassistant-custom-component) hat mit Home Assistant 2026.10 aufgehört und startet mit 2026.12 nicht mehr. Ein neuer CI-Schritt installiert deshalb bei jedem Lauf das neueste Home Assistant und lädt jedes Modul der Integration (`scripts/ha_import_check.py`); ein Importfehler, eine fehlende Schnittstelle oder eine Abkündigungs-Warnung aus der Integration lässt ihn fehlschlagen. Die vollständigen Tests laufen weiter auf 2026.10, montags zusätzlich auf der neuesten Beta.
+- **Komfortbilanz aus dem Verlauf**: Beim Start füllt die Integration die Tagesbilanz für *Kalter Raum* und *Nicht absenken* aus dem Recorder-Verlauf der letzten 6 Tage nach, damit beides nicht erst nach drei Tagen greift. Das passiert einmal, solange noch keine vergangenen Tage gespeichert sind.
+- **Aufgeräumt**: Der Raum-Koordinator ist von gut 3.200 auf rund 2.300 Zeilen geschrumpft. Ventile stellen, Kalibrierung und Heizungswächter stehen jetzt in `room_apply.py`, Betriebsarten, Handwerte, Zeitpläne, Haus-Ziele und *Kurz wärmer* in `room_quick.py`. Am Verhalten ändert sich nichts.
+
 ## Version 0.23.0: Komfort mit weniger Handarbeit
 
 - **Der Wecker bestimmt, wann es warm ist** (Option *Wecker* unter *Intelligente Regelung*): ein Sensor mit der nächsten Weckzeit des Handys. Klingelt der Wecker bis zu 3 Stunden vor dem nächsten Komfortbeginn, ist der Raum bis dahin warm. Klingelt er bis zu 3 Stunden nach Beginn eines Komfortblocks (Ausschlafen), bleibt der Raum bis zum Wecker abgesenkt und heizt rechtzeitig vor. Nur Wecker zwischen 3 und 12 Uhr zählen. Der Status nennt den Wecker, das Attribut `alarm_shift` sagt `earlier` oder `later`.

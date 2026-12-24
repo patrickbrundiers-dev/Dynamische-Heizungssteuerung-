@@ -198,3 +198,51 @@ async def test_co2_in_airing_advice(hass, enable_custom_integrations):
     state = hass.states.get("sensor.dynamische_heizungssteuerung_kalter_raum")
     assert state is not None
     assert state.attributes["co2"] == 1250
+
+
+def test_replay_history_fills_past_days():
+    from custom_components.dynamic_heating.room_diagnosis import replay_history
+
+    history = ComfortHistory()
+    base = 1_766_000_000.0  # any moment; days are counted from it
+    day = 86400.0
+
+    def local_date(moment):
+        return DAY - timedelta(days=int((base + 5 * day - moment) // day) + 1)
+
+    status, rooms = [], []
+    for back in range(5):
+        start = base + back * day
+        status.append((start, "comfort", 20.0, 100.0))
+        status.append((start + 3 * 3600, "eco", 18.0, 0.0))
+        rooms.append((start, 17.0))
+    used = replay_history(
+        history, status, rooms, base, base + 5 * day, local_date=local_date
+    )
+    assert used == 5 * 12  # three hours of comfort a day, 15-minute steps
+    assert history.update_holding(DAY)
+    assert history.judged(DAY) == (5, 5)
+
+
+@pytest.mark.asyncio
+async def test_seed_comfort_history_without_recorder(hass, enable_custom_integrations):
+    _set_up_test_entities(hass, room_temperature="19.0")
+    _, coordinator = await _setup_integration(hass)
+    # No recorder in the sandbox: nothing happens, nothing breaks.
+    await coordinator.async_seed_comfort_history()
+    assert not any(
+        key < dt_util.now().date().isoformat() for key in coordinator.comfort_history.days
+    )
+
+
+@pytest.mark.asyncio
+async def test_seed_comfort_history_with_recorder(
+    recorder_mock, hass, enable_custom_integrations
+):
+    _set_up_test_entities(hass, room_temperature="19.0")
+    _, coordinator = await _setup_integration(hass)
+    # An empty recorder: the seed runs through and leaves no past days.
+    await coordinator.async_seed_comfort_history()
+    assert not any(
+        key < dt_util.now().date().isoformat() for key in coordinator.comfort_history.days
+    )

@@ -198,3 +198,44 @@ def cold_room_verdict(
             "Therme etwas anheben (Niveau +2 bis +3 K)."
         )
     return OK, "Gerade unter dem Ziel, aber noch kein Muster erkennbar."
+
+
+def replay_history(
+    history: ComfortHistory,
+    status: list[tuple[float, str | None, float | None, float | None]],
+    rooms: list[tuple[float, float]],
+    start: float,
+    end: float,
+    *,
+    step: float = 900.0,
+    local_date=None,
+) -> int:
+    """Feed recorded states into ``history`` on a fixed grid; steps used.
+
+    ``status`` holds (timestamp, mode, target, demand), ``rooms`` (timestamp,
+    room temperature), both sorted. ``local_date`` turns a timestamp into the
+    local day.
+    """
+    used = 0
+    si = ri = -1
+    moment = start
+    while moment < end:
+        while si + 1 < len(status) and status[si + 1][0] <= moment:
+            si += 1
+        while ri + 1 < len(rooms) and rooms[ri + 1][0] <= moment:
+            ri += 1
+        if si >= 0 and ri >= 0:
+            _, mode, target, demand = status[si]
+            before = sum(item[0] for item in history.days.values())
+            history.observe(
+                local_date(moment),
+                step / 3600,
+                mode=mode,
+                room=rooms[ri][1],
+                target=target,
+                demand=demand,
+            )
+            if sum(item[0] for item in history.days.values()) > before:
+                used += 1
+        moment += step
+    return used
