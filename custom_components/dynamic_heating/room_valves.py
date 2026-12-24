@@ -528,6 +528,25 @@ class ValveMixin:
                 )
         return values
 
+    def _valves_fully_open(self) -> bool:
+        """Every working valve already stands at its maximum (radiator test)."""
+        seen = False
+        for entity_id in self._thermostat_ids():
+            if entity_id in self.skipped_valves:
+                continue
+            state = self.hass.states.get(entity_id)
+            if not self._valid(state) or state.state == "off":
+                continue
+            try:
+                target = float(state.attributes["temperature"])
+                top = float(state.attributes["max_temp"])
+            except (KeyError, TypeError, ValueError):
+                return False
+            if target < top - 0.5:
+                return False
+            seen = True
+        return seen
+
     async def _run_radiator_test(
         self, window_open: bool, result: dict[str, Any]
     ) -> bool:
@@ -550,6 +569,7 @@ class ValveMixin:
                 "started": now,
                 "valves": self._valve_own_temperatures(),
                 "room": None if room is None else float(room),
+                "already_open": self._valves_fully_open(),
             }
             self._log("Heizkörpertest gestartet")
         test = self._radiator_test
@@ -615,7 +635,9 @@ class ValveMixin:
             boiler_warm = False
         else:
             boiler_warm = None
-        code, text = radiator_test_verdict(rises, room_rise, boiler_warm)
+        code, text = radiator_test_verdict(
+            rises, room_rise, boiler_warm, bool(test.get("already_open"))
+        )
         self.radiator_test_result = {
             "at": now.isoformat(),
             "code": code,

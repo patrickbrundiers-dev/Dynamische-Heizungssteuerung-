@@ -567,19 +567,42 @@ TEST_WARM_ROOM_COLD = "warm_room_cold"
 TEST_COLD = "cold"
 TEST_NO_SUPPLY = "no_supply"
 TEST_NO_DATA = "no_data"
+TEST_INCONCLUSIVE = "inconclusive"
 
 
 def radiator_test_verdict(
     valve_rises: dict[str, float | None],
     room_rise: float | None,
     boiler_warm: bool | None,
+    already_open: bool = False,
 ) -> tuple[str, str]:
     """(code, German text) after the valves were open for the test.
 
     ``valve_rises`` holds how much each valve's own temperature rose,
     ``boiler_warm`` whether another room saw hot water meanwhile (None:
-    unknown).
+    unknown), ``already_open`` whether every valve was fully open before
+    the test: then nothing can rise any more, and "cold" says nothing.
     """
+    code, text = _radiator_test_verdict(valve_rises, room_rise, boiler_warm)
+    if already_open and code in (TEST_COLD, TEST_NO_DATA) and not any(
+        rise is not None and rise >= WARM_RISE for rise in valve_rises.values()
+    ):
+        return TEST_INCONCLUSIVE, (
+            "Nicht aussagekräftig: Das Ventil war schon vor dem Test ganz offen, "
+            "da kann nichts mehr ansteigen. Den Heizkörper von Hand fühlen "
+            "(oben heiß, unten kalt: nur teilweise durchströmt; überall lauwarm: "
+            "Vorlauf zu kalt) oder den Test wiederholen, wenn das Ventil eine "
+            "Weile zu war."
+        )
+    return code, text
+
+
+def _radiator_test_verdict(
+    valve_rises: dict[str, float | None],
+    room_rise: float | None,
+    boiler_warm: bool | None,
+) -> tuple[str, str]:
+    """The verdict without the already-open check."""
     known = {name: rise for name, rise in valve_rises.items() if rise is not None}
     warm = [name for name, rise in known.items() if rise >= WARM_RISE]
     cold = [name for name, rise in known.items() if rise < WARM_RISE]

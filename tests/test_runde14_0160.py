@@ -271,3 +271,38 @@ async def test_open_window_stops_the_radiator_test(hass, enable_custom_integrati
         await coordinator.async_refresh()
     assert coordinator._radiator_test is None
     assert coordinator.radiator_test_result["code"] == "aborted"
+
+
+def test_radiator_test_with_valves_already_open_says_nothing():
+    code, text = radiator_test_verdict({"Ventil": 0.0}, 0.0, None, True)
+    assert code == "inconclusive"
+    assert "Nicht aussagekräftig" in text
+    # Something that warmed up still counts, as does no supply.
+    assert radiator_test_verdict({"Ventil": 6.0}, 0.3, True, True)[0] == TEST_WARM
+    assert radiator_test_verdict({"Ventil": 0.0}, 0.0, False, True)[0] == TEST_NO_SUPPLY
+
+
+@pytest.mark.asyncio
+async def test_radiator_test_notes_valves_already_open(
+    hass, enable_custom_integrations, freezer
+):
+    _set_up_test_entities(hass, room_temperature="19.0")
+    open_valve = {
+        "temperature": 28, "current_temperature": 19.0, "min_temp": 7, "max_temp": 28,
+    }
+    hass.states.async_set("climate.living_room", "heat", open_valve)
+    _, coordinator = await _setup_integration(hass)
+
+    async def capture(message):
+        return None
+
+    coordinator._push_room = capture
+    with _capture_climate_calls(hass):
+        coordinator.enabled = True
+        hass.states.async_set("climate.living_room", "heat", open_valve)
+        await coordinator.async_start_radiator_test()
+        assert coordinator._radiator_test["already_open"] is True
+        freezer.tick(timedelta(seconds=RADIATOR_TEST_SECONDS + 10))
+        hass.states.async_set("climate.living_room", "heat", open_valve)
+        await coordinator.async_refresh()
+    assert coordinator.radiator_test_result["code"] == "inconclusive"
