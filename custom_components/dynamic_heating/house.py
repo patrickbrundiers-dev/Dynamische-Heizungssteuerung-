@@ -23,6 +23,11 @@ from .const import (
     BATTERY_BUNDLE_DAYS,
     BEDTIME_SENSOR_SECONDS,
     CONF_BED_SENSORS,
+    CONF_GAS_ENTITY,
+    CONF_GAS_KWH_PER_M3,
+    DEFAULT_GAS_KWH_PER_M3,
+    GAS_MIN_ESTIMATED_KWH,
+    GAS_WINDOW_DAYS,
     HEAT_TODAY_SECONDS,
     CONF_HEATING_LIMIT_TEMPERATURE,
     CONF_OUTDOOR_TEMPERATURE_ENTITY,
@@ -56,6 +61,7 @@ from .house_insights import (
     CYCLE_DEMAND,
     CycleWatch,
     FlowStats,
+    GasCalibration,
     RoomRate,
     balance_point,
     week_ahead,
@@ -116,6 +122,7 @@ class HouseManager:
         # bundled holding (switch) and the price of a kWh of heat.
         self.flow = FlowStats()
         self.cycles = CycleWatch()
+        self.gas = GasCalibration()
         self.bundle_holding = False
         self.heat_price = HEAT_PRICE_DEFAULT
         # 0.21.0 (persisted): "Heute heizen" until, the learned bedtime, the
@@ -161,6 +168,7 @@ class HouseManager:
                         self.levels[key] = float(value)
             self.flow = FlowStats.from_dict(stored.get("flow"))
             self.cycles = CycleWatch.from_dict(stored.get("cycles"))
+            self.gas = GasCalibration.from_dict(stored.get("gas"))
             self.bundle_holding = bool(stored.get("bundle_holding"))
             raw_today = stored.get("heat_today_until")
             parsed_today = (
@@ -393,6 +401,7 @@ class HouseManager:
                 "levels": self.levels,
                 "flow": self.flow.as_dict(),
                 "cycles": self.cycles.as_dict(),
+                "gas": self.gas.as_dict(),
                 "bundle_holding": self.bundle_holding,
                 "heat_price": self.heat_price,
                 "heat_today_until": (
@@ -498,6 +507,63 @@ class HouseManager:
                 demand=None if demand is None else float(demand),
             )
         self.cycles.observe(today, asking, hours * 60)
+        gas = self.gas_kwh()
+        estimated = self.estimated_kwh()
+        if gas is not None and estimated is not None:
+            self.gas.observe(today, gas, estimated)
+
+    # --- 0.23.0: gas meter against the estimated heat -------------------------
+
+    def gas_kwh(self) -> float | None:
+        """The gas meter in kWh (m³ converted), None without one."""
+        entity_id = self.entry.options.get(CONF_GAS_ENTITY)
+        state = self.hass.states.get(entity_id) if entity_id else None
+        if state is None:
+            return None
+        try:
+            value = float(state.state)
+        except (TypeError, ValueError):
+            return None
+        unit = str(state.attributes.get("unit_of_measurement") or "").lower()
+        if unit in ("m³", "m3"):
+            factor = float(
+                self.entry.options.get(CONF_GAS_KWH_PER_M3) or DEFAULT_GAS_KWH_PER_M3
+            )
+            return value * factor
+        if unit == "wh":
+            return value / 1000
+        if unit == "mwh":
+            return value * 1000
+        return value
+
+    def estimated_kwh(self) -> float | None:
+        """Sum of the rooms' heat meters, None while no room has one."""
+        values = [
+            float(room.data["heat_energy_total"])
+            for room in self.rooms()
+            if room.data and room.data.get("heat_energy_total") is not None
+        ]
+        return sum(values) if values else None
+
+    def gas_calibration(self) -> dict[str, Any]:
+        """Factor gas / estimate and the rooms' last 7 days corrected by it."""
+        result = self.gas.verdict(
+            dt_util.as_local(dt_util.utcnow()).date(),
+            self.gas_kwh(),
+            self.estimated_kwh(),
+            window=GAS_WINDOW_DAYS,
+            min_estimated=GAS_MIN_ESTIMATED_KWH,
+        )
+        factor = result["factor"]
+        result["rooms_7_days"] = {
+            room.room_name: round(
+                float(room.data["heat_energy_7_days"]) * (factor or 1.0), 1
+            )
+            for room in self.rooms()
+            if room.data and room.data.get("heat_energy_7_days") is not None
+        }
+        result["corrected"] = factor is not None
+        return result
 
     def heating_curve(self) -> dict[str, Any]:
         return self.flow.verdict()

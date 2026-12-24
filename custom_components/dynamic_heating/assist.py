@@ -50,6 +50,12 @@ SENTENCES: dict[str, list[str]] = {
         "wie viel (heizen|heizt) (wir|die heizung) [in] (dieser|der nächsten|nächste) woche",
         "wie viel (wärme|energie|gas) (brauchen wir|braucht die heizung) (diese|nächste) woche",
     ],
+    # 0.23.0: the only sentence that changes something ("Kurz wärmer").
+    "cold_me": [
+        f"mir ist [es] [zu] kalt {_IN} {{raum}}",
+        f"{_IN} {{raum}} ist [es] [mir] zu kalt",
+        "[das|der|die] {raum} ist [mir] zu kalt",
+    ],
     "overview": [
         "wie läuft die heizung",
         "was macht die heizung [gerade]",
@@ -312,6 +318,18 @@ def answer_overview(hass: HomeAssistant, rooms: list[DynamicHeatingCoordinator])
     return ". ".join(parts) + "."
 
 
+def answer_cold_me(room: DynamicHeatingCoordinator) -> str:
+    """After "Mir ist kalt": what the room does now."""
+    until = room.quick_until
+    target = room.quick_temperature
+    if until is None or target is None:
+        return f"Im {room.room_name} wird es gleich etwas wärmer."
+    return (
+        f"Okay, im {room.room_name} heize ich bis {_clock(until)} Uhr auf "
+        f"{_degrees(target)} °C, danach wieder nach Plan."
+    )
+
+
 def answer_week_ahead(hass: HomeAssistant) -> str:
     house = hass.data.get(DOMAIN, {}).get(HOUSE_DATA_KEY)
     week = None if house is None else house.week
@@ -367,6 +385,12 @@ def async_setup_assist(hass: HomeAssistant) -> CALLBACK_TYPE | None:
                     return _room_answer(hass, spoken, answer_when_warm)
                 if kind == "room_energy":
                     return _room_answer(hass, spoken, answer_room_energy)
+                if kind == "cold_me":
+                    room = find_room(_rooms(hass), spoken)
+                    if room is None:
+                        return _room_answer(hass, spoken, answer_why_cold)
+                    await room.async_warm_up()
+                    return answer_cold_me(room)
                 if kind == "house_energy":
                     return answer_house_energy(_rooms(hass))
                 if kind == "week_ahead":

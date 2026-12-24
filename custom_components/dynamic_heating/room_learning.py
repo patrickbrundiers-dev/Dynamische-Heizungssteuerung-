@@ -201,6 +201,8 @@ class LearningMixin:
                 "departures_seeded": self._departures_seeded,
                 "batteries": self.batteries.as_dict(),
                 "comfort_history": self.comfort_history.as_dict(),
+                "warm_presses": self.warm_presses,
+                "warm_suggested": self.warm_suggested,
             }
         )
 

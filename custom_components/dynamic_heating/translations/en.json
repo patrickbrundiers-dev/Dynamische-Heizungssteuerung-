@@ -102,12 +102,16 @@
         "data": {
           "notify_service": "Notify service (optional)",
           "house_calendar": "House calendar (optional)",
-          "bed_sensors": "Bed or sleep sensors (optional)"
+          "bed_sensors": "Bed or sleep sensors (optional)",
+          "gas_entity": "Gas meter (optional)",
+          "gas_kwh_per_m3": "kWh per m³ of gas"
         },
         "data_description": {
           "notify_service": "For the weekly report, e.g. notify.mobile_app_phone.",
           "house_calendar": "Calendar or schedule for the whole house. A running event picks the schedule its title or \"zeitplan: Ferien\" names in every room. With \"komfort: an\" or \"temperature: 21\" in the description it is comfort time in every room.",
-          "bed_sensors": "Sensors at the bed or in the bedroom. On for 20 minutes in the evening counts as bedtime; from that and from Good night the house learns the usual bedtime per weekday."
+          "bed_sensors": "Sensors at the bed or in the bedroom. On for 20 minutes in the evening counts as bedtime; from that and from Good night the house learns the usual bedtime per weekday.",
+          "gas_entity": "Meter reading in m³ or kWh. Calibrates the rooms' estimated heat over 14 days (sensor Heat meter calibration). The gas meter also includes hot water.",
+          "gas_kwh_per_m3": "Calorific value × conversion factor from the gas bill, usually 9.5 to 11."
         }
       }
     },
@@ -364,12 +368,16 @@
         "data": {
           "notify_service": "Notify service (optional)",
           "house_calendar": "House calendar (optional)",
-          "bed_sensors": "Bed or sleep sensors (optional)"
+          "bed_sensors": "Bed or sleep sensors (optional)",
+          "gas_entity": "Gas meter (optional)",
+          "gas_kwh_per_m3": "kWh per m³ of gas"
         },
         "data_description": {
           "notify_service": "For the weekly report, e.g. notify.mobile_app_phone.",
           "house_calendar": "Calendar or schedule for the whole house. A running event picks the schedule its title or \"zeitplan: Ferien\" names in every room. With \"komfort: an\" or \"temperature: 21\" in the description it is comfort time in every room.",
-          "bed_sensors": "Sensors at the bed or in the bedroom. On for 20 minutes in the evening counts as bedtime; from that and from Good night the house learns the usual bedtime per weekday."
+          "bed_sensors": "Sensors at the bed or in the bedroom. On for 20 minutes in the evening counts as bedtime; from that and from Good night the house learns the usual bedtime per weekday.",
+          "gas_entity": "Meter reading in m³ or kWh. Calibrates the rooms' estimated heat over 14 days (sensor Heat meter calibration). The gas meter also includes hot water.",
+          "gas_kwh_per_m3": "Calorific value × conversion factor from the gas bill, usually 9.5 to 11."
         }
       },
       "house_menu": {
@@ -417,7 +425,8 @@
           "hold_when_short": "No setback while the room cannot catch up",
           "mold_floor": "Mould protection: at least (0 = off)",
           "mold_entity": "Mould sensor (optional)",
-          "co2_entity": "CO₂ sensor (optional)"
+          "co2_entity": "CO₂ sensor (optional)",
+          "alarm_entity": "Alarm clock (optional)"
         },
         "data_description": {
           "recovery_limit": "Outside comfort time the room must get warm again within the maximum preheat time.",
@@ -439,7 +448,8 @@
           "hold_when_short": "If the room stayed clearly below target during comfort time on at least 3 of the last 5 days despite an open valve, it is no longer set back at night. Once it gets warm again, the setback returns.",
           "mold_floor": "Outside comfort time not colder than this while humidity is above 65 % (until it drops below 60 %) or the mould sensor warns.",
           "mold_entity": "Sensor of another integration: warns when on, at values from 70 or with states like high, elevated or critical.",
-          "co2_entity": "Adds to the airing advice: airing recommended from 1,000 ppm, one notification a day from 1,400 ppm (7 am to 10 pm)."
+          "co2_entity": "Adds to the airing advice: airing recommended from 1,000 ppm, one notification a day from 1,400 ppm (7 am to 10 pm).",
+          "alarm_entity": "Sensor with the phone's next alarm (e.g. sensor.phone_next_alarm). An alarm up to 3 hours before the next comfort start makes the room warm by then; one up to 3 hours after a comfort block began holds the setback until the alarm. Only alarms between 3 am and noon count."
         }
       }
     },

@@ -28,6 +28,10 @@ from .const import (
     DEFAULT_UNUSUAL_NOTIFY,
     CONF_COLD_COMFORT_BOOST,
     CONF_CO2_ENTITY,
+    CONF_ALARM_ENTITY,
+    CONF_GAS_ENTITY,
+    CONF_GAS_KWH_PER_M3,
+    DEFAULT_GAS_KWH_PER_M3,
     CONF_HOLD_WHEN_SHORT,
     CONF_MOLD_ENTITY,
     CONF_MOLD_FLOOR,
@@ -368,6 +372,16 @@ def _house_schema(hass) -> vol.Schema:
         vol.Optional(CONF_BED_SENSORS): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=["binary_sensor"], multiple=True)
         ),
+        vol.Optional(CONF_GAS_ENTITY): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=["sensor"])
+        ),
+        vol.Optional(
+            CONF_GAS_KWH_PER_M3, default=DEFAULT_GAS_KWH_PER_M3
+        ): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=8, max=12, step=0.01, mode="box", unit_of_measurement="kWh/m³"
+            )
+        ),
     })
 
 
@@ -548,6 +562,10 @@ class DynamicHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_NOTIFY_SERVICE: user_input.get(CONF_NOTIFY_SERVICE) or None,
                     CONF_HOUSE_CALENDAR: user_input.get(CONF_HOUSE_CALENDAR) or None,
                     CONF_BED_SENSORS: list(user_input.get(CONF_BED_SENSORS) or []),
+                    CONF_GAS_ENTITY: user_input.get(CONF_GAS_ENTITY) or None,
+                    CONF_GAS_KWH_PER_M3: float(
+                        user_input.get(CONF_GAS_KWH_PER_M3) or DEFAULT_GAS_KWH_PER_M3
+                    ),
                 },
             )
         return self.async_show_form(
@@ -1116,6 +1134,7 @@ class DynamicHeatingOptionsFlow(config_entries.OptionsFlowWithReload):
         for item in (
             self._entity_field(CONF_MOLD_ENTITY, ["sensor", "binary_sensor"], current),
             self._entity_field(CONF_CO2_ENTITY, "sensor", current),
+            self._entity_field(CONF_ALARM_ENTITY, "sensor", current),
         ):
             schema[item[0]] = item[1]
         return vol.Schema(schema)
@@ -1434,7 +1453,7 @@ class DynamicHeatingOptionsFlow(config_entries.OptionsFlowWithReload):
                 user_input.get(CONF_HOLD_WHEN_SHORT, DEFAULT_HOLD_WHEN_SHORT)
             )
             current[CONF_MOLD_FLOOR] = float(user_input.get(CONF_MOLD_FLOOR) or 0)
-            for key in (CONF_MOLD_ENTITY, CONF_CO2_ENTITY):
+            for key in (CONF_MOLD_ENTITY, CONF_CO2_ENTITY, CONF_ALARM_ENTITY):
                 current[key] = user_input.get(key) or None
             return await self.async_step_init()
 
@@ -1462,6 +1481,10 @@ class HouseOptionsFlow(config_entries.OptionsFlowWithReload):
                     CONF_NOTIFY_SERVICE: user_input.get(CONF_NOTIFY_SERVICE) or None,
                     CONF_HOUSE_CALENDAR: user_input.get(CONF_HOUSE_CALENDAR) or None,
                     CONF_BED_SENSORS: list(user_input.get(CONF_BED_SENSORS) or []),
+                    CONF_GAS_ENTITY: user_input.get(CONF_GAS_ENTITY) or None,
+                    CONF_GAS_KWH_PER_M3: float(
+                        user_input.get(CONF_GAS_KWH_PER_M3) or DEFAULT_GAS_KWH_PER_M3
+                    ),
                 },
             )
         return self.async_show_form(
