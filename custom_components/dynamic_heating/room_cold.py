@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.core import State
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -21,6 +23,8 @@ from .const import (
     CONF_HUMIDITY_ENTITY,
     CONF_MOLD_ENTITY,
     CONF_MOLD_FLOOR,
+    CONF_ROOM_TEMPERATURE_ENTITY,
+    DOMAIN,
     DEFAULT_HOLD_WHEN_SHORT,
     DEFAULT_MOLD_FLOOR,
     MOLD_ALARM_PERCENT,
@@ -33,10 +37,12 @@ from .room_diagnosis import (
     SHORT_DEMAND,
     SHORT_GAP,
     TEST_VALID_DAYS,
+    WINDOW_DAYS,
     ComfortHistory,
     cold_room_verdict,
+    replay_history,
 )
-from .room_util import _as_float
+from .room_util import _LOGGER, _as_float
 
 HOLD = "hold"
 MOLD = "mold"
@@ -111,6 +117,91 @@ class ColdRoomMixin:
         if reason == HOLD:
             return f"{status} – nicht abgesenkt: der Raum holt morgens nicht auf"
         return f"{status} – Schimmelschutz: mindestens {value} °C"
+
+    async def async_seed_comfort_history(self) -> None:
+        """The last days' comfort hours from the recorder, once (0.24.0)."""
+        room_id = self.config.get(CONF_ROOM_TEMPERATURE_ENTITY)
+        today_key = dt_util.as_local(dt_util.utcnow()).date().isoformat()
+        if (
+            any(key < today_key for key in self.comfort_history.days)
+            or not room_id
+            or "recorder" not in self.hass.config.components
+        ):
+            return
+        status_id = er.async_get(self.hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{self.entry_id}_status"
+        )
+        if not status_id:
+            return
+        from homeassistant.components.recorder import get_instance, history
+
+        end = dt_util.utcnow()
+        local_end = dt_util.as_local(end)
+        start = dt_util.as_utc(
+            local_end.replace(hour=0, minute=0, second=0, microsecond=0)
+            - timedelta(days=WINDOW_DAYS + 1)
+        )
+        try:
+            states = await get_instance(self.hass).async_add_executor_job(
+                history.get_significant_states,
+                self.hass,
+                start,
+                end,
+                [status_id, room_id],
+                None,
+                True,
+                False,
+                False,
+                True,
+            )
+        except Exception:  # noqa: BLE001 - history is a bonus, never fatal
+            _LOGGER.debug("Status history not available", exc_info=True)
+            return
+
+        def number(value: Any) -> float | None:
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                return None
+
+        status = [
+            (
+                state.last_updated.timestamp(),
+                state.attributes.get("mode"),
+                number(state.attributes.get("target_temperature")),
+                number(state.attributes.get("heat_demand")),
+            )
+            for state in states.get(status_id, [])
+            if isinstance(state, State)
+        ]
+        rooms = [
+            (state.last_changed.timestamp(), value)
+            for state in states.get(room_id, [])
+            if isinstance(state, State) and (value := number(state.state)) is not None
+        ]
+        if any(key < today_key for key in self.comfort_history.days):
+            return
+        today = local_end.date()
+        used = replay_history(
+            self.comfort_history,
+            status,
+            rooms,
+            start.timestamp(),
+            dt_util.as_utc(
+                local_end.replace(hour=0, minute=0, second=0, microsecond=0)
+            ).timestamp(),
+            local_date=lambda moment: dt_util.as_local(
+                dt_util.utc_from_timestamp(moment)
+            ).date(),
+        )
+        self.comfort_history.update_holding(today)
+        if used:
+            judged, short = self.comfort_history.judged(today)
+            self._log(
+                f"Komfortzeit der letzten Tage aus dem Verlauf: {short} von "
+                f"{judged} Tagen zu kalt"
+            )
+            await self._save_learning()
 
     def _observe_cold_room(self, result: dict[str, Any]) -> bool:
         """Comfort history, verdict and CO2; True when it should be saved."""

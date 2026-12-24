@@ -373,6 +373,7 @@ Ein frisch gelerntes Raummodell steuert nur das Vorheizen. Absenkungsgrenzen, �
 ## Version 0.24.0: Zukunftssicher
 
 - **Prüfung gegen das neueste Home Assistant**: Die Test-Bibliothek (pytest-homeassistant-custom-component) hat mit Home Assistant 2026.10 aufgehört und startet mit 2026.12 nicht mehr. Ein neuer CI-Schritt installiert deshalb bei jedem Lauf das neueste Home Assistant und lädt jedes Modul der Integration (`scripts/ha_import_check.py`); ein Importfehler, eine fehlende Schnittstelle oder eine Abkündigungs-Warnung aus der Integration lässt ihn fehlschlagen. Die vollständigen Tests laufen weiter auf 2026.10, montags zusätzlich auf der neuesten Beta.
+- **Komfortbilanz aus dem Verlauf**: Beim Start füllt die Integration die Tagesbilanz für *Kalter Raum* und *Nicht absenken* aus dem Recorder-Verlauf der letzten 6 Tage nach, damit beides nicht erst nach drei Tagen greift. Das passiert einmal, solange noch keine vergangenen Tage gespeichert sind.
 - **Aufgeräumt**: Der Raum-Koordinator ist von gut 3.200 auf rund 2.300 Zeilen geschrumpft. Ventile stellen, Kalibrierung und Heizungswächter stehen jetzt in `room_apply.py`, Betriebsarten, Handwerte, Zeitpläne, Haus-Ziele und *Kurz wärmer* in `room_quick.py`. Am Verhalten ändert sich nichts.
 
 ## Version 0.23.0: Komfort mit weniger Handarbeit

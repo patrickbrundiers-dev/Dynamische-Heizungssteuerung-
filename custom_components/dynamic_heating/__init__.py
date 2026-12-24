@@ -350,6 +350,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_create_background_task(
         hass, coordinator.async_seed_homecoming(), "dynamic_heating_seed_homecoming"
     )
+    entry.async_create_background_task(
+        hass, coordinator.async_seed_comfort_history(), "dynamic_heating_seed_comfort"
+    )
     return True
 
 
