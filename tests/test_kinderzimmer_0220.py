@@ -246,3 +246,24 @@ async def test_seed_comfort_history_with_recorder(
     assert not any(
         key < dt_util.now().date().isoformat() for key in coordinator.comfort_history.days
     )
+
+
+@pytest.mark.asyncio
+async def test_seed_comfort_history_reads_attributes(
+    recorder_mock, hass, enable_custom_integrations, monkeypatch
+):
+    from homeassistant.components.recorder import history
+
+    _set_up_test_entities(hass, room_temperature="19.0")
+    _, coordinator = await _setup_integration(hass)
+    calls: list = []
+
+    def fake(*args, **kwargs):
+        calls.append(args)
+        return {}
+
+    monkeypatch.setattr(history, "get_significant_states", fake)
+    await coordinator.async_seed_comfort_history()
+    assert calls
+    # mode, target and demand live in the attributes: they must be read.
+    assert calls[0][8] is False

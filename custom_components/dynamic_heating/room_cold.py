@@ -149,10 +149,10 @@ class ColdRoomMixin:
                 end,
                 [status_id, room_id],
                 None,
-                True,
-                False,
-                False,
-                True,
+                True,  # include_start_time_state
+                False,  # significant_changes_only
+                False,  # minimal_response
+                False,  # no_attributes: mode, target and demand are attributes
             )
         except Exception:  # noqa: BLE001 - history is a bonus, never fatal
             _LOGGER.debug("Status history not available", exc_info=True)
