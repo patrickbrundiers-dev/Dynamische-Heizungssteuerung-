@@ -889,3 +889,27 @@ DECISIONS_KEEP: Final = 400
 DECISIONS_DAYS: Final = 7
 SERVICE_WHY: Final = "why"
 SERVICE_DECISIONS: Final = "decisions"
+
+# 0.22.0 Kinderzimmer und Feuchte.
+# 1. Do not set back while the room cannot catch up (off by default).
+CONF_HOLD_WHEN_SHORT: Final = "hold_when_short"
+DEFAULT_HOLD_WHEN_SHORT: Final = False
+# 2. Mould protection: outside comfort time at least this temperature while
+# the room is humid or the mould sensor warns (0 = off).
+CONF_MOLD_FLOOR: Final = "mold_floor"
+DEFAULT_MOLD_FLOOR: Final = 0.0
+CONF_MOLD_ENTITY: Final = "mold_entity"
+MOLD_HUMIDITY: Final = 65.0
+MOLD_HUMIDITY_RELEASE: Final = 60.0
+# States of a mould sensor (another integration) that mean "act now".
+MOLD_ALARM_WORDS: Final = (
+    "hoch", "erhöht", "erhoeht", "kritisch", "high", "elevated", "critical",
+    "warning", "warnung", "danger", "gefahr",
+)
+MOLD_ALARM_PERCENT: Final = 70.0
+# 3. CO2 for the airing advice (ppm); pushes only in the daytime.
+CONF_CO2_ENTITY: Final = "co2_entity"
+CO2_AIR_PPM: Final = 1000.0
+CO2_URGENT_PPM: Final = 1400.0
+CO2_PUSH_FROM_HOUR: Final = 7
+CO2_PUSH_TO_HOUR: Final = 22

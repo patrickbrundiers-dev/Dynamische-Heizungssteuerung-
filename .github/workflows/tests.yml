@@ -45,6 +45,10 @@ jobs:
           harness="$(python scripts/ha_test_versions.py harness ${{ matrix.channel }})"
           python -m pip install -r requirements_test.txt "$harness"
           python -m pip install $(python scripts/ha_test_versions.py requirements conversation)
+          # Packages newer than Home Assistant pins (habluetooth 10 broke the
+          # tests on 21.12.2026) go back to the pinned version.
+          pins="$(python scripts/ha_test_versions.py pins)"
+          if [ -n "$pins" ]; then python -m pip install $pins; fi
           version="$(python -c 'from homeassistant.const import __version__; print(__version__)')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Home Assistant $version" >> "$GITHUB_STEP_SUMMARY"

@@ -213,6 +213,18 @@ def why_checks(data: dict[str, Any], enabled: bool) -> dict[str, Any]:
     if demand is not None:
         add("Wärmebedarf", None, f"{_number(demand, 0)} %")
 
+    # 0.22.0: why the room stays cold (information only, never blocking).
+    cold = data.get("cold_room")
+    if cold and cold not in ("ok", "unknown"):
+        add("Kalter Raum", None, str(data.get("cold_room_text") or cold))
+    if data.get("cold_room_holding"):
+        add("Nachtabsenkung", None, "ausgesetzt – der Raum holt morgens nicht auf")
+    if data.get("mold_protection"):
+        add(
+            "Schimmelschutz",
+            None,
+            f"aktiv – mindestens {_number(data.get('mold_floor_active'))} °C",
+        )
     blocking = next((check for check in checks if check["ok"] is False), None)
     if room is not None and target is not None:
         gap = float(target) - float(room)

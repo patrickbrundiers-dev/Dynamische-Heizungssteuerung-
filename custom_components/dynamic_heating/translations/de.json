@@ -413,7 +413,11 @@
           "unusual_notify": "Ungewöhnlichen Wärmeverlust melden",
           "cold_snap": "Kälteeinbruch hebt die Heizgrenze auf",
           "frost_night_setback": "In Frostnächten nur halb absenken",
-          "facade": "Himmelsrichtung der Fenster (optional)"
+          "facade": "Himmelsrichtung der Fenster (optional)",
+          "hold_when_short": "Nicht absenken, wenn der Raum nicht aufholt",
+          "mold_floor": "Schimmelschutz: mindestens (0 = aus)",
+          "mold_entity": "Schimmel-Sensor (optional)",
+          "co2_entity": "CO₂-Sensor (optional)"
         },
         "data_description": {
           "recovery_limit": "Außerhalb der Komfortzeit muss der Raum innerhalb der maximalen Vorheizzeit wieder warm werden.",
@@ -431,7 +435,11 @@
           "unusual_notify": "Verliert der Raum über zwei Stunden viel mehr Wärme als das Raummodell erwartet (gekipptes Fenster, offene Tür) oder wird er mit offenem Ventil kaum warm (kalter Heizkörper), kommt höchstens einmal am Tag eine Meldung, nicht zwischen 22 und 7 Uhr.",
           "cold_snap": "Liegt die gemessene Außentemperatur der letzten 6 Stunden mindestens 5 °C unter der Heizgrenze, während die Vorhersage noch warm ist, wird trotzdem geheizt (bis sie wieder höher als 3 °C unter der Grenze liegt).",
           "frost_night_setback": "Sind in den nächsten 12 Stunden −5 °C oder kälter vorhergesagt, gilt außerhalb der Komfortzeit die Mitte zwischen Eco und Komfort. Wände kühlen weniger aus, morgens wird es sicherer pünktlich warm.",
-          "facade": "Die Sonne zählt (Heizpause bei Sonne, „Sonne erwartet“, kürzeres Vorheizen) nur, wenn sie wirklich auf diese Wand scheint. Leer = wie bisher."
+          "facade": "Die Sonne zählt (Heizpause bei Sonne, „Sonne erwartet“, kürzeres Vorheizen) nur, wenn sie wirklich auf diese Wand scheint. Leer = wie bisher.",
+          "hold_when_short": "Blieb der Raum an mindestens 3 der letzten 5 Tage in der Komfortzeit trotz offenem Ventil deutlich unter dem Ziel, wird nachts nicht mehr abgesenkt. Wird er wieder warm, gilt die Absenkung wieder.",
+          "mold_floor": "Außerhalb der Komfortzeit nicht kälter als dieser Wert, solange die Luftfeuchte 65 % übersteigt (bis sie unter 60 % fällt) oder der Schimmel-Sensor warnt.",
+          "mold_entity": "Sensor einer anderen Integration: warnt bei an, bei Werten ab 70 oder bei Zuständen wie hoch, erhöht oder kritisch.",
+          "co2_entity": "Ergänzt den Lüften-Hinweis: ab 1.000 ppm Lüften empfohlen, ab 1.400 ppm eine Meldung am Tag (7 bis 22 Uhr)."
         }
       }
     },

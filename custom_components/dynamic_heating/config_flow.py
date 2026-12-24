@@ -27,6 +27,12 @@ from .const import (
     CONF_UNUSUAL_NOTIFY,
     DEFAULT_UNUSUAL_NOTIFY,
     CONF_COLD_COMFORT_BOOST,
+    CONF_CO2_ENTITY,
+    CONF_HOLD_WHEN_SHORT,
+    CONF_MOLD_ENTITY,
+    CONF_MOLD_FLOOR,
+    DEFAULT_HOLD_WHEN_SHORT,
+    DEFAULT_MOLD_FLOOR,
     CONF_BED_SENSORS,
     CONF_COLD_SNAP,
     CONF_FACADE,
@@ -1094,6 +1100,24 @@ class DynamicHeatingOptionsFlow(config_entries.OptionsFlowWithReload):
                 current.get(CONF_COLD_COMFORT_BOOST, DEFAULT_COLD_COMFORT_BOOST) or 0
             ),
         )] = _degrees_selector(COLD_COMFORT_MAX, 0.1)
+        # 0.22.0 Kinderzimmer und Feuchte.
+        schema[vol.Optional(
+            CONF_HOLD_WHEN_SHORT,
+            default=bool(current.get(CONF_HOLD_WHEN_SHORT, DEFAULT_HOLD_WHEN_SHORT)),
+        )] = selector.BooleanSelector()
+        schema[vol.Optional(
+            CONF_MOLD_FLOOR,
+            default=float(current.get(CONF_MOLD_FLOOR, DEFAULT_MOLD_FLOOR) or 0),
+        )] = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=21, step=0.5, mode="slider", unit_of_measurement="°C"
+            )
+        )
+        for item in (
+            self._entity_field(CONF_MOLD_ENTITY, ["sensor", "binary_sensor"], current),
+            self._entity_field(CONF_CO2_ENTITY, "sensor", current),
+        ):
+            schema[item[0]] = item[1]
         return vol.Schema(schema)
 
     def _show_step(
@@ -1406,6 +1430,12 @@ class DynamicHeatingOptionsFlow(config_entries.OptionsFlowWithReload):
             current[CONF_COLD_COMFORT_BOOST] = float(
                 user_input.get(CONF_COLD_COMFORT_BOOST) or 0
             )
+            current[CONF_HOLD_WHEN_SHORT] = bool(
+                user_input.get(CONF_HOLD_WHEN_SHORT, DEFAULT_HOLD_WHEN_SHORT)
+            )
+            current[CONF_MOLD_FLOOR] = float(user_input.get(CONF_MOLD_FLOOR) or 0)
+            for key in (CONF_MOLD_ENTITY, CONF_CO2_ENTITY):
+                current[key] = user_input.get(key) or None
             return await self.async_step_init()
 
         return self._show_step(
